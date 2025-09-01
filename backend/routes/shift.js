@@ -15,12 +15,10 @@ const __dirname = dirname(__filename);
 
 Shiftrouter.post('/makeShift',requireAdmin,async (req,res) =>{
     try{
-        const {startTime,endTime}  = req.body
         const shift = await Shift.create({
             location: req.body.location,
             dayOfWeek: req.body.dayOfWeek,
-            startTime:startTime,
-            endTime:endTime,
+            Time :  req.body.Time,
             hoursPerShift : req.body.hoursPerShift,
             maxWorkers : req.body.maxWorkers,
             currentWorkers : 0,
@@ -45,7 +43,7 @@ Shiftrouter.put('/claimShift',requireAuth,async (req,res) =>{
             return res.status(400).json({message:'You have already claimed this shift'})
         }
         const shift = await Shift.findById(req.body.shiftId)
-        const student = await weekStates.findOne({studentId:req.user._id})
+        // const student = await weekStates.findOne({studentId:req.user._id})
         if(!shift){
             return res.status(404).json({message:'Shift Not found'})
         }
@@ -54,25 +52,21 @@ Shiftrouter.put('/claimShift',requireAuth,async (req,res) =>{
         }
         shift.assignedStudents.push(req.user._id)
         shift.currentWorkers += 1
-        student.totalHours += shift.hoursPerShift
-
+        // student.totalHours += shift.hoursPerShift
+        const person = await User.findById(req.user._id)
         shift.studentDetails.push({
+            name : person.name,
+            username : person.username,
             studentId : req.user._id,
             claimedAt : Date.now(),
             status : 'claimed'
         })
-        await shift.save()
-        await student.save()
-        res.status(201).json(
-            {message:"Shift has been claimed",
-            shift : {
-                id : req.body.shiftId,
-                currentWorkers: shift.currentWorkers,
-                assignedStudents : shift.assignedStudents,
-                studentDetails : shift.studentDetails
-            }
-            
-            })
+        await shift.save();
+        const updatedShift = await Shift.findById(shift._id);
+        res.status(201).json({
+            message: "Shift has been claimed",
+            shift: updatedShift
+        });
     }catch(err){
         res.status(500).json({message:"Unable to claim shift", error: err.message})
     }

@@ -2,12 +2,11 @@ import mongoose from "mongoose";
 
 export const ShiftsSchema = new mongoose.Schema({
     location: String,
+    Time:String,
     hoursPerShift : {
         type: Number,
         required:true
     },
-    startTime : Date,
-    endTime : Date,
     maxWorkers : Number,
     currentWorkers : {
         type:Number,
@@ -20,29 +19,15 @@ export const ShiftsSchema = new mongoose.Schema({
     studentDetails: [{
         studentId: {
             type: mongoose.Schema.Types.ObjectId,
-            ref: 'users',
-            required: true
+            ref: 'users'
         },
-        claimedAt: {
-            type: Date,
-            default: Date.now
-        },
+        name: String,
+        username: String,
+        email: String,
+        claimedAt: Date,
         status: {
             type: String,
-            enum: ['claimed', 'completed', 'cancelled', 'absent', 'transferred'],
-            default: 'claimed'
-        },
-        notes: {
-            type: String
-        },
-        transferredTo: {
-            type: mongoose.Schema.Types.ObjectId,
-            ref: 'users',
-            required: false
-        },
-        transferredAt: {
-            type: Date,
-            required: false
+            enum: ['claimed', 'completed', 'absent', 'transferred']
         }
     }],
     isRecurring:Boolean,
