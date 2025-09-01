@@ -18,10 +18,6 @@ export const userSchema = new mongoose.Schema({
         type: Boolean,
         required : false
     },
-    isActive : {
-        type : Boolean,
-        required : false
-    },
     lastLogin: Date,
 }, { timestamps: true })
 

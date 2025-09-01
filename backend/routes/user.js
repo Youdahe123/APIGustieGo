@@ -7,6 +7,7 @@ import path from 'path';
 import { dirname } from 'path';
 import { fileURLToPath } from 'url';
 import User from '../models/auth.js';
+import { requireAuth } from '../middleware/adminAuth.js';
 
 const router = express.Router();
 const __filename = fileURLToPath(import.meta.url);
@@ -28,7 +29,6 @@ router.post('/register',async (req,res) =>{
             password: hashedUser,
             role : req.body.role,
             isInternational:req.body.isInternational,
-            isActive :req.body.isActive,
             lastLogin : Date.now()
         })
         console.log("Registerd Succesfully")
@@ -39,13 +39,13 @@ router.post('/register',async (req,res) =>{
 })
 router.post('/login',async (req,res)=>{
     try{
-        const user = await User.findOne({username:req.body.username})
+        const user = await User.findOne({email:req.body.email})
         if(!user){
-            res.status(400).json({message:"invalid username try again"})
+            return res.status(400).json({message:"invalid email try again"})
         }
-        const password = bcrypt.compare(req.body.password,user.password)
+        const password = await bcrypt.compare(req.body.password,user.password)
         if(!password){
-            res.status(400).json({message: "Invalid Password Try again"})
+            return res.status(400).json({message: "Invalid Password Try again"})
         }
         const token = jwt.sign(
             {id : user._id},
@@ -64,6 +64,19 @@ router.post('/login',async (req,res)=>{
         res.status(500).json({"message":err.message})
     }
 })
+
+router.get('/userInfo',requireAuth, async (req,res) =>{
+    try{
+        const studentUser = await User.findById(req.user._id)
+        if(!studentUser){
+            return res.status(404).json({message:"User not Found"})
+        }
+        res.status(200).json(studentUser)
+    }   
+    catch(err){
+        res.status(500).json(err.message)
+    }
+} )
 export default router
 
 // ==========================================

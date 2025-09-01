@@ -38,6 +38,7 @@ analyticsRouter.get('/student/:id',requireAdmin ,async (req,res) =>{
     }
 })
 
+
 export default analyticsRouter
 
 // ==========================================

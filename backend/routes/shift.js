@@ -5,6 +5,7 @@ import path from 'path';
 import { dirname } from 'path';
 import { fileURLToPath } from 'url';
 import Shift from '../models/shifts.js';
+import weekStates from '../models/weeklyAnalytics.js';
 import {requireAdmin,requireAuth} from '../middleware/adminAuth.js';
 
 
@@ -44,6 +45,7 @@ Shiftrouter.put('/claimShift',requireAuth,async (req,res) =>{
             return res.status(400).json({message:'You have already claimed this shift'})
         }
         const shift = await Shift.findById(req.body.shiftId)
+        const student = await weekStates.findOne({studentId:req.user._id})
         if(!shift){
             return res.status(404).json({message:'Shift Not found'})
         }
@@ -52,6 +54,7 @@ Shiftrouter.put('/claimShift',requireAuth,async (req,res) =>{
         }
         shift.assignedStudents.push(req.user._id)
         shift.currentWorkers += 1
+        student.totalHours += shift.hoursPerShift
 
         shift.studentDetails.push({
             studentId : req.user._id,
@@ -59,6 +62,7 @@ Shiftrouter.put('/claimShift',requireAuth,async (req,res) =>{
             status : 'claimed'
         })
         await shift.save()
+        await student.save()
         res.status(201).json(
             {message:"Shift has been claimed",
             shift : {
