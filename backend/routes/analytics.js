@@ -1,6 +1,6 @@
-
 import express from 'express';
 import User from '../models/auth.js';
+import Shift from '../models/shifts.js';
 import { dirname } from 'path';
 import { fileURLToPath } from 'url';
 import {requireAdmin,requireAuth} from '../middleware/adminAuth.js';
@@ -10,6 +10,42 @@ import weekStates from '../models/weeklyAnalytics.js';
 const analyticsRouter = express.Router();
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
+
+
+
+analyticsRouter.get('/calenderView', requireAdmin, async (req, res) => {
+    try {
+        // Optionally filter by location or dayOfWeek
+        const { location, dayOfWeek } = req.query;
+        const filter = {};
+        if (location) filter.location = location;
+        if (dayOfWeek) filter.dayOfWeek = dayOfWeek;
+
+        // Get all recurring shift templates
+        const shifts = await Shift.find({ isRecurring: true, ...filter });
+
+        // Format for calendar view
+        const calendarEvents = shifts.map(shift => ({
+            id: shift._id,
+            title: `${shift.location} (${shift.dayOfWeek})`,
+            dayOfWeek: shift.dayOfWeek,
+            startTime: shift.Time, // or shift.startTime if you use Date objects
+            endTime: shift.endTime,
+            students:shift.studentDetails,
+            location: shift.location,
+            maxWorkers: shift.maxWorkers,
+            notes: shift.notes,
+            recurringPattern: shift.recurringPattern
+        }));
+
+        res.status(200).json({
+            message: "Recurring shifts for calendar view",
+            events: calendarEvents
+        });
+    } catch (err) {
+        res.status(500).json({ message: err.message });
+    }
+});
 
 analyticsRouter.get('/student/:id',requireAdmin ,async (req,res) =>{
     try{
